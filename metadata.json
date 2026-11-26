@@ -1,0 +1,6 @@
+{
+  "name": "NetConnect",
+  "description": "Minimalist VPN client with VLESS/Shadowsocks support, live telemetry, and protected admin console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

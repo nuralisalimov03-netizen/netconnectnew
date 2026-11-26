@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">NetConnect</string>
+    <string name="brand_tagline">Минималистичный защищенный VPN</string>
+    <string name="sign_in_google">Войти через Google</string>
+    <string name="sign_in_email">Войти / Регистрация по почте</string>
+    <string name="auth_divider_or">или</string>
+    <string name="sign_out">Выйти</string>
+    <string name="quick_connect">Быстрое подключение</string>
+    <string name="disconnect">Отключить</string>
+    <string name="status_disconnected">Не подключено</string>
+    <string name="status_connecting">Подключение…</string>
+    <string name="status_connected">Защищено</string>
+    <string name="admin_mode_title">Режим администратора</string>
+    <string name="maintenance_title">Технический перерыв</string>
+    <string name="vpn_notification_channel_name">NetConnect VPN</string>
+    <string name="broadcast_notification_channel_name">Уведомления NetConnect</string>
+</resources>

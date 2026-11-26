@@ -1,0 +1,380 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'nuralisalimov03@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminRecord(data, uid) {
+      return data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.totalBytesRx is int && data.totalBytesRx >= 0 &&
+             data.totalBytesTx is int && data.totalBytesTx >= 0 &&
+             (!('lastConnectedServer' in data) || (data.lastConnectedServer is string && data.lastConnectedServer.size() <= 100)) &&
+             (!('blocked' in data) || data.blocked is bool) &&
+             (!('blockReason' in data) || (data.blockReason is string && data.blockReason.size() <= 200)) &&
+             (!('trafficLimitMb' in data) || (data.trafficLimitMb is int && data.trafficLimitMb >= 0 && data.trafficLimitMb <= 100000000)) &&
+             data.lastActiveAt is timestamp && data.lastActiveAt <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVpnServer(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.region is string && data.region.size() >= 1 && data.region.size() <= 64 &&
+             data.protocol is string && data.protocol in ['VLESS', 'SHADOWSOCKS', 'TROJAN', 'VMESS', 'HYSTERIA2', 'HYSTERIA', 'TUIC', 'WIREGUARD', 'ANYTLS', 'SHADOWTLS', 'SOCKS', 'HTTP_PROXY', 'SSH'] &&
+             data.clientSource is string && data.clientSource in ['HIDDIFY', 'OUTLINE', 'V2RAY', 'CUSTOM'] &&
+             data.host is string && data.host.size() >= 1 && data.host.size() <= 253 &&
+             data.port is int && data.port >= 1 && data.port <= 65535 &&
+             data.rawUri is string && data.rawUri.size() >= 5 && data.rawUri.size() <= 2048 &&
+             data.pingMs is int && data.pingMs >= -1 && data.pingMs <= 10000 &&
+             (!('speedBps' in data) || (data.speedBps is int && data.speedBps >= -1 && data.speedBps <= 10000000000)) &&
+             data.active is bool &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return data.themePreset is string && data.themePreset in ['LOGO_SLATE', 'IOS_LIQUID_GLASS', 'GTA_6', 'OBSIDIAN_EMERALD', 'MIDNIGHT_INDIGO', 'MINIMAL_LIGHT', 'DYNAMIC_ISLAND', 'PS5_DUALSENSE', 'CYBERPUNK_NEON', 'CRIMSON_VELVET', 'ROYAL_GOLD', 'SIMPLE_BUTTON_SERVER'] &&
+             data.accentHex is string && data.accentHex.size() >= 7 && data.accentHex.size() <= 9 &&
+             (!('secondaryHex' in data) || (data.secondaryHex is string && data.secondaryHex.size() <= 9)) &&
+             (!('buttonStyle' in data) || (data.buttonStyle is string && data.buttonStyle in ['PILL', 'ROUNDED', 'SHARP', 'LIQUID_GLASS', 'PS5_DIODE', 'NEON_OUTLINE'])) &&
+             (!('cardCornerDp' in data) || (data.cardCornerDp is int && data.cardCornerDp >= 8 && data.cardCornerDp <= 28)) &&
+             (!('customBgHex' in data) || (data.customBgHex is string && data.customBgHex.size() <= 9)) &&
+             (!('customSurfaceHex' in data) || (data.customSurfaceHex is string && data.customSurfaceHex.size() <= 9)) &&
+             (!('customButtonHex' in data) || (data.customButtonHex is string && data.customButtonHex.size() <= 9)) &&
+             (!('glowEnabled' in data) || data.glowEnabled is bool) &&
+             (!('glowStyle' in data) || (data.glowStyle is string && data.glowStyle in ['NONE', 'SOFT_AMBIENT', 'NEON_EDGE', 'PULSE_RADIAL', 'DUALSENSE_SWEEP'])) &&
+             (!('glowIntensity' in data) || (data.glowIntensity is number && data.glowIntensity >= 0.0 && data.glowIntensity <= 1.0)) &&
+             (!('glowColorHex' in data) || (data.glowColorHex is string && data.glowColorHex.size() <= 9)) &&
+             (!('enableAmbientParticles' in data) || data.enableAmbientParticles is bool) &&
+             (!('activeCustomThemeId' in data) || (data.activeCustomThemeId is string && data.activeCustomThemeId.size() <= 128)) &&
+             (!('activeThemePackId' in data) || (data.activeThemePackId is string && data.activeThemePackId.size() <= 128)) &&
+             (!('appIconStyle' in data) || (data.appIconStyle is string && data.appIconStyle in ['DEFAULT', 'GTA_6', 'NEW_YEAR', 'EASTER', 'GAMING'])) &&
+             data.defaultProtocol is string && data.defaultProtocol in ['ALL', 'VLESS', 'TROJAN', 'VMESS', 'HYSTERIA2', 'HYSTERIA', 'TUIC', 'SHADOWSOCKS', 'WIREGUARD', 'ANYTLS', 'SHADOWTLS', 'SOCKS', 'HTTP_PROXY', 'SSH'] &&
+             data.maintenanceMode is bool &&
+             data.maintenanceMessage is string && data.maintenanceMessage.size() <= 300 &&
+             (!('dnsServer' in data) || (data.dnsServer is string && data.dnsServer.size() >= 1 && data.dnsServer.size() <= 64)) &&
+             (!('tunMtu' in data) || (data.tunMtu is int && data.tunMtu >= 1280 && data.tunMtu <= 1500)) &&
+             (!('bypassLan' in data) || data.bypassLan is bool) &&
+             (!('blockIpv6' in data) || data.blockIpv6 is bool) &&
+             (!('allowUserPing' in data) || data.allowUserPing is bool) &&
+             (!('otaVersion' in data) || (data.otaVersion is int && data.otaVersion >= 0 && data.otaVersion <= 100000)) &&
+             (!('otaMinVersion' in data) || (data.otaMinVersion is int && data.otaMinVersion >= 0 && data.otaMinVersion <= 100000)) &&
+             (!('otaVersionName' in data) || (data.otaVersionName is string && data.otaVersionName.size() <= 60)) &&
+             (!('otaNotes' in data) || (data.otaNotes is string && data.otaNotes.size() <= 500)) &&
+             (!('otaMandatory' in data) || data.otaMandatory is bool) &&
+             (!('otaForceRestart' in data) || data.otaForceRestart is bool) &&
+             (!('otaDownloadUrl' in data) || (data.otaDownloadUrl is string && data.otaDownloadUrl.size() <= 500)) &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedThemePack(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             (!('queryPrompt' in data) || (data.queryPrompt is string && data.queryPrompt.size() <= 200)) &&
+             (!('bgImageBase64' in data) || (data.bgImageBase64 is string && data.bgImageBase64.size() <= 650000)) &&
+             data.accentHex is string && data.accentHex.size() >= 7 && data.accentHex.size() <= 9 &&
+             (!('secondaryHex' in data) || (data.secondaryHex is string && data.secondaryHex.size() <= 9)) &&
+             data.basePreset is string && data.basePreset in ['LOGO_SLATE', 'IOS_LIQUID_GLASS', 'GTA_6', 'OBSIDIAN_EMERALD', 'MIDNIGHT_INDIGO', 'MINIMAL_LIGHT', 'DYNAMIC_ISLAND', 'PS5_DUALSENSE', 'CYBERPUNK_NEON', 'CRIMSON_VELVET', 'ROYAL_GOLD', 'SIMPLE_BUTTON_SERVER'] &&
+             data.buttonStyle is string && data.buttonStyle in ['PILL', 'ROUNDED', 'SHARP', 'LIQUID_GLASS', 'PS5_DIODE', 'NEON_OUTLINE'] &&
+             (!('iconStyle' in data) || (data.iconStyle is string && data.iconStyle in ['DEFAULT', 'GTA_6', 'NEW_YEAR', 'EASTER', 'GAMING'])) &&
+             (!('musicMode' in data) || (data.musicMode is string && data.musicMode in ['NONE', 'GTA6_DEFAULT', 'CUSTOM_FILE'])) &&
+             (!('musicTitle' in data) || (data.musicTitle is string && data.musicTitle.size() <= 100)) &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomTheme(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.basePreset is string && data.basePreset in ['LOGO_SLATE', 'IOS_LIQUID_GLASS', 'GTA_6', 'OBSIDIAN_EMERALD', 'MIDNIGHT_INDIGO', 'MINIMAL_LIGHT', 'DYNAMIC_ISLAND', 'PS5_DUALSENSE', 'CYBERPUNK_NEON', 'CRIMSON_VELVET', 'ROYAL_GOLD', 'SIMPLE_BUTTON_SERVER'] &&
+             data.buttonStyle is string && data.buttonStyle in ['PILL', 'ROUNDED', 'SHARP', 'LIQUID_GLASS', 'PS5_DIODE', 'NEON_OUTLINE'] &&
+             data.cardCornerDp is int && data.cardCornerDp >= 8 && data.cardCornerDp <= 28 &&
+             data.primaryHex is string && data.primaryHex.size() >= 7 && data.primaryHex.size() <= 9 &&
+             (!('secondaryHex' in data) || (data.secondaryHex is string && data.secondaryHex.size() <= 9)) &&
+             (!('buttonHex' in data) || (data.buttonHex is string && data.buttonHex.size() <= 9)) &&
+             (!('backgroundHex' in data) || (data.backgroundHex is string && data.backgroundHex.size() <= 9)) &&
+             (!('surfaceHex' in data) || (data.surfaceHex is string && data.surfaceHex.size() <= 9)) &&
+             data.glowEnabled is bool &&
+             data.glowStyle is string && data.glowStyle in ['NONE', 'SOFT_AMBIENT', 'NEON_EDGE', 'PULSE_RADIAL', 'DUALSENSE_SWEEP'] &&
+             data.glowIntensity is number && data.glowIntensity >= 0.0 && data.glowIntensity <= 1.0 &&
+             (!('glowColorHex' in data) || (data.glowColorHex is string && data.glowColorHex.size() <= 9)) &&
+             (!('enableAmbientParticles' in data) || data.enableAmbientParticles is bool) &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActiveSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 160 &&
+             data.serverId is string && data.serverId.size() >= 1 && data.serverId.size() <= 128 &&
+             data.serverName is string && data.serverName.size() >= 1 && data.serverName.size() <= 80 &&
+             data.protocol is string && data.protocol in ['VLESS', 'SHADOWSOCKS', 'TROJAN', 'VMESS', 'HYSTERIA2', 'HYSTERIA', 'TUIC', 'WIREGUARD', 'ANYTLS', 'SHADOWTLS', 'SOCKS', 'HTTP_PROXY', 'SSH'] &&
+             data.status is string && data.status in ['CONNECTING', 'CONNECTED', 'DISCONNECTED'] &&
+             data.rxBytesPerSec is int && data.rxBytesPerSec >= 0 &&
+             data.txBytesPerSec is int && data.txBytesPerSec >= 0 &&
+             data.sessionBytesRx is int && data.sessionBytesRx >= 0 &&
+             data.sessionBytesTx is int && data.sessionBytesTx >= 0 &&
+             data.startedAt is timestamp && data.startedAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBroadcast(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.priority is string && data.priority in ['INFO', 'WARNING', 'CRITICAL'] &&
+             data.active is bool &&
+             data.senderEmail is string && data.senderEmail.size() >= 1 && data.senderEmail.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128 &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 160 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+             data.target is string && data.target.size() >= 1 && data.target.size() <= 128 &&
+             data.details is string && data.details.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. Admins registry
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(uid) &&
+                       incoming().keys().hasAll(['uid', 'email', 'addedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt']) &&
+                       isValidAdminRecord(incoming(), uid);
+      allow update: if isAdmin() &&
+                       isValidId(uid) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAdminRecord(incoming(), uid);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 2. User profiles (PII-isolated: owner or admin only; blocked/quota fields admin-protected)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'totalBytesRx', 'totalBytesTx', 'lastActiveAt', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'totalBytesRx', 'totalBytesTx', 'lastConnectedServer', 'blocked', 'blockReason', 'trafficLimitMb', 'lastActiveAt', 'createdAt', 'updatedAt']) &&
+                       (!('blocked' in incoming()) || incoming().blocked == false) &&
+                       (!('trafficLimitMb' in incoming()) || incoming().trafficLimitMb == 0) &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'totalBytesRx', 'totalBytesTx', 'lastConnectedServer', 'blocked', 'blockReason', 'trafficLimitMb', 'lastActiveAt', 'createdAt', 'updatedAt']) &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'totalBytesRx', 'totalBytesTx', 'lastConnectedServer', 'lastActiveAt', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. VPN servers (Regular users can read active servers only; Admin-only mutations)
+    match /servers/{serverId} {
+      allow get: if isSignedIn() && isValidId(serverId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(serverId) &&
+                       incoming().keys().hasAll(['name', 'region', 'protocol', 'clientSource', 'host', 'port', 'rawUri', 'pingMs', 'active', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'region', 'protocol', 'clientSource', 'host', 'port', 'rawUri', 'pingMs', 'speedBps', 'active', 'notes', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       isValidVpnServer(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(serverId) &&
+                       isValidVpnServer(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly(['name', 'region', 'protocol', 'clientSource', 'host', 'port', 'rawUri', 'pingMs', 'speedBps', 'active', 'notes', 'updatedBy', 'createdAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(serverId);
+    }
+
+    // 4. Global app configuration (theme, network settings, OTA release, maintenance mode)
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && (configId == 'global' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['themePreset', 'accentHex', 'defaultProtocol', 'maintenanceMode', 'maintenanceMessage', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'themePreset', 'accentHex', 'secondaryHex', 'buttonStyle', 'cardCornerDp',
+                         'customBgHex', 'customSurfaceHex', 'customButtonHex',
+                         'glowEnabled', 'glowStyle', 'glowIntensity', 'glowColorHex',
+                         'enableAmbientParticles', 'activeCustomThemeId', 'activeThemePackId', 'appIconStyle',
+                         'defaultProtocol', 'maintenanceMode', 'maintenanceMessage',
+                         'dnsServer', 'tunMtu', 'bypassLan', 'blockIpv6', 'allowUserPing',
+                         'otaVersion', 'otaMinVersion', 'otaVersionName', 'otaNotes', 'otaMandatory', 'otaForceRestart', 'otaDownloadUrl',
+                         'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAppConfig(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'themePreset', 'accentHex', 'secondaryHex', 'buttonStyle', 'cardCornerDp',
+                         'customBgHex', 'customSurfaceHex', 'customButtonHex',
+                         'glowEnabled', 'glowStyle', 'glowIntensity', 'glowColorHex',
+                         'enableAmbientParticles', 'activeCustomThemeId', 'activeThemePackId', 'appIconStyle',
+                         'defaultProtocol', 'maintenanceMode', 'maintenanceMessage',
+                         'dnsServer', 'tunMtu', 'bypassLan', 'blockIpv6', 'allowUserPing',
+                         'otaVersion', 'otaMinVersion', 'otaVersionName', 'otaNotes', 'otaMandatory', 'otaForceRestart', 'otaDownloadUrl',
+                         'updatedBy', 'createdAt', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // 4c. Saved Theme Studio Packs (AI wallpapers / uploaded backgrounds + attached music + icon style)
+    match /theme_packs/{packId} {
+      allow get: if isSignedIn() && isValidId(packId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(packId) &&
+                       incoming().keys().hasAll(['title', 'accentHex', 'basePreset', 'buttonStyle', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'title', 'queryPrompt', 'bgImageBase64', 'accentHex', 'secondaryHex',
+                         'basePreset', 'buttonStyle', 'iconStyle', 'musicMode', 'musicTitle',
+                         'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedThemePack(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(packId) &&
+                       isValidSavedThemePack(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'title', 'queryPrompt', 'bgImageBase64', 'accentHex', 'secondaryHex',
+                         'basePreset', 'buttonStyle', 'iconStyle', 'musicMode', 'musicTitle',
+                         'createdBy', 'createdAt', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(packId);
+    }
+
+    // 4b. Saved custom Creator Themes library (Admin-only)
+    match /custom_themes/{themeId} {
+      allow get: if isAdmin() && isValidId(themeId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(themeId) &&
+                       incoming().keys().hasAll(['name', 'basePreset', 'buttonStyle', 'cardCornerDp', 'primaryHex', 'glowEnabled', 'glowStyle', 'glowIntensity', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'name', 'basePreset', 'buttonStyle', 'cardCornerDp',
+                         'primaryHex', 'secondaryHex', 'buttonHex', 'backgroundHex', 'surfaceHex',
+                         'glowEnabled', 'glowStyle', 'glowIntensity', 'glowColorHex',
+                         'enableAmbientParticles', 'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCustomTheme(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(themeId) &&
+                       isValidCustomTheme(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'name', 'basePreset', 'buttonStyle', 'cardCornerDp',
+                         'primaryHex', 'secondaryHex', 'buttonHex', 'backgroundHex', 'surfaceHex',
+                         'glowEnabled', 'glowStyle', 'glowIntensity', 'glowColorHex',
+                         'enableAmbientParticles', 'createdBy', 'createdAt', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(themeId);
+    }
+
+    // 5. Real-time active VPN sessions
+    match /active_sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(sessionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'serverId', 'serverName', 'protocol', 'status', 'rxBytesPerSec', 'txBytesPerSec', 'sessionBytesRx', 'sessionBytesTx', 'startedAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'serverId', 'serverName', 'protocol', 'status', 'rxBytesPerSec', 'txBytesPerSec', 'sessionBytesRx', 'sessionBytesTx', 'startedAt', 'updatedAt']) &&
+                       isValidActiveSession(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(sessionId) &&
+                       isValidActiveSession(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().startedAt == existing().startedAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rxBytesPerSec', 'txBytesPerSec', 'sessionBytesRx', 'sessionBytesTx', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isSignedIn() && isValidId(sessionId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 6. Mass broadcasts from Admin Console
+    match /broadcasts/{broadcastId} {
+      allow get: if isSignedIn() && isValidId(broadcastId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(broadcastId) &&
+                       incoming().keys().hasAll(['title', 'message', 'priority', 'active', 'senderEmail', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'priority', 'active', 'senderEmail', 'createdAt']) &&
+                       isValidBroadcast(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(broadcastId) &&
+                       isValidBroadcast(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly(['title', 'message', 'priority', 'active', 'senderEmail', 'createdAt']);
+      allow delete: if isAdmin() && isValidId(broadcastId);
+    }
+
+    // 7. Immutable Admin Security Audit Logs
+    match /audit_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'target', 'details', 'createdAt']) &&
+                       incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'target', 'details', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

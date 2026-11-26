@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator UID entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the admin." },
+        "email": { "type": "string", "description": "Verified email of the admin." },
+        "addedBy": { "type": "string", "description": "UID or email of the admin who added this record." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when added." }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account telemetry, cumulative bandwidth profile, quota, and block status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "email": { "type": "string", "description": "User email address." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "totalBytesRx": { "type": "integer", "description": "Cumulative downloaded bytes." },
+        "totalBytesTx": { "type": "integer", "description": "Cumulative uploaded bytes." },
+        "lastConnectedServer": { "type": "string", "description": "Optional name of last connected VPN server." },
+        "blocked": { "type": "boolean", "description": "Admin-managed block status." },
+        "blockReason": { "type": "string", "description": "Reason displayed when blocked." },
+        "trafficLimitMb": { "type": "integer", "description": "Traffic quota in MB (0 = unlimited)." },
+        "lastActiveAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of profile creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "email", "displayName", "totalBytesRx", "totalBytesTx", "lastActiveAt", "createdAt", "updatedAt"]
+    },
+    "VpnServer": {
+      "title": "VpnServer",
+      "description": "Admin-managed VPN server profile supporting VLESS, Trojan, VMess, Hysteria2, Hysteria, TUIC, Shadowsocks, WireGuard, AnyTLS, ShadowTLS, SOCKS, HTTP, and SSH.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Display label of the server." },
+        "region": { "type": "string", "description": "Region or country label." },
+        "protocol": { "type": "string", "enum": ["VLESS", "SHADOWSOCKS", "TROJAN", "VMESS", "HYSTERIA2", "HYSTERIA", "TUIC", "WIREGUARD", "ANYTLS", "SHADOWTLS", "SOCKS", "HTTP_PROXY", "SSH"], "description": "VPN protocol." },
+        "clientSource": { "type": "string", "enum": ["HIDDIFY", "OUTLINE", "V2RAY", "CUSTOM"], "description": "Origin client format." },
+        "host": { "type": "string", "description": "Server hostname or IP address." },
+        "port": { "type": "integer", "description": "TCP/UDP port." },
+        "rawUri": { "type": "string", "description": "Full proxy URI managed by admin." },
+        "pingMs": { "type": "integer", "description": "Last measured latency in ms (-1 if untested)." },
+        "speedBps": { "type": "integer", "description": "Last measured real proxy download speed in bytes/sec (-1 if untested)." },
+        "active": { "type": "boolean", "description": "Whether the server is enabled for regular users." },
+        "notes": { "type": "string", "description": "Optional admin notes." },
+        "updatedBy": { "type": "string", "description": "Admin email or UID who last edited this server." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["name", "region", "protocol", "clientSource", "host", "port", "rawUri", "pingMs", "active", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global appearance, network settings, OTA release config, and maintenance mode settings.",
+      "type": "object",
+      "properties": {
+        "themePreset": { "type": "string", "enum": ["LOGO_SLATE", "OBSIDIAN_EMERALD", "MIDNIGHT_INDIGO", "MINIMAL_LIGHT", "DYNAMIC_ISLAND", "PS5_DUALSENSE", "SIMPLE_BUTTON_SERVER"] },
+        "accentHex": { "type": "string", "description": "Primary accent hex color string." },
+        "secondaryHex": { "type": "string", "description": "Secondary palette hex color string." },
+        "buttonStyle": { "type": "string", "enum": ["PILL", "ROUNDED", "SHARP", "LIQUID_GLASS", "PS5_DIODE", "NEON_OUTLINE"] },
+        "cardCornerDp": { "type": "integer", "description": "Global card and button corner radius in dp (8..28)." },
+        "customBgHex": { "type": "string", "description": "Optional custom screen background hex override." },
+        "customSurfaceHex": { "type": "string", "description": "Optional custom surface card hex override." },
+        "customButtonHex": { "type": "string", "description": "Optional custom primary button hex override." },
+        "glowEnabled": { "type": "boolean", "description": "Whether button and card glow effects are enabled." },
+        "glowStyle": { "type": "string", "enum": ["NONE", "SOFT_AMBIENT", "NEON_EDGE", "PULSE_RADIAL", "DUALSENSE_SWEEP"] },
+        "glowIntensity": { "type": "number", "description": "Normalized glow effect intensity (0.0..1.0)." },
+        "glowColorHex": { "type": "string", "description": "Optional glow color hex override." },
+        "enableAmbientParticles": { "type": "boolean", "description": "Whether ambient floating background particles are active." },
+        "activeCustomThemeId": { "type": "string", "description": "Optional ID of currently applied CustomTheme document." },
+        "activeThemePackId": { "type": "string", "description": "Optional ID of currently applied SavedThemePack document." },
+        "appIconStyle": { "type": "string", "enum": ["DEFAULT", "GTA_6", "NEW_YEAR", "EASTER", "GAMING"] },
+        "defaultProtocol": { "type": "string", "enum": ["ALL", "VLESS", "TROJAN", "VMESS", "HYSTERIA2", "HYSTERIA", "TUIC", "SHADOWSOCKS", "WIREGUARD", "ANYTLS", "SHADOWTLS", "SOCKS", "HTTP_PROXY", "SSH"] },
+        "maintenanceMode": { "type": "boolean", "description": "When true, blocks non-admin users." },
+        "maintenanceMessage": { "type": "string", "description": "Message shown during maintenance." },
+        "dnsServer": { "type": "string", "description": "Remote DNS server IP." },
+        "tunMtu": { "type": "integer", "description": "TUN interface MTU." },
+        "bypassLan": { "type": "boolean", "description": "Bypass local private IP ranges." },
+        "blockIpv6": { "type": "boolean", "description": "Fast-reject IPv6 traffic to prevent stalls on IPv4-only proxies." },
+        "allowUserPing": { "type": "boolean", "description": "Allow regular users to run manual server ping." },
+        "otaVersion": { "type": "integer", "description": "Monotonic OTA release version." },
+        "otaMinVersion": { "type": "integer", "description": "Minimum OTA version threshold targeted (0 = all earlier versions)." },
+        "otaVersionName": { "type": "string", "description": "Human-readable OTA release version name." },
+        "otaNotes": { "type": "string", "description": "OTA release changelog notes." },
+        "otaMandatory": { "type": "boolean", "description": "Whether OTA modal cannot be dismissed." },
+        "otaForceRestart": { "type": "boolean", "description": "Whether applying OTA cleanly restarts the app." },
+        "otaDownloadUrl": { "type": "string", "description": "Optional external HTTPS build link." },
+        "updatedBy": { "type": "string", "description": "Admin identifier." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["themePreset", "accentHex", "defaultProtocol", "maintenanceMode", "maintenanceMessage", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "CustomTheme": {
+      "title": "CustomTheme",
+      "description": "Admin-created custom Creator Theme configuration saved in Firestore.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Human-readable custom theme title." },
+        "basePreset": { "type": "string", "enum": ["LOGO_SLATE", "OBSIDIAN_EMERALD", "MIDNIGHT_INDIGO", "MINIMAL_LIGHT", "DYNAMIC_ISLAND", "PS5_DUALSENSE", "SIMPLE_BUTTON_SERVER"] },
+        "buttonStyle": { "type": "string", "enum": ["PILL", "ROUNDED", "SHARP", "LIQUID_GLASS", "PS5_DIODE", "NEON_OUTLINE"] },
+        "cardCornerDp": { "type": "integer", "description": "Card and button corner radius in dp (8..28)." },
+        "primaryHex": { "type": "string", "description": "Primary palette color hex." },
+        "secondaryHex": { "type": "string", "description": "Secondary palette color hex." },
+        "buttonHex": { "type": "string", "description": "Button color hex override." },
+        "backgroundHex": { "type": "string", "description": "Background hex override." },
+        "surfaceHex": { "type": "string", "description": "Surface card hex override." },
+        "glowEnabled": { "type": "boolean", "description": "Whether glow effects are enabled." },
+        "glowStyle": { "type": "string", "enum": ["NONE", "SOFT_AMBIENT", "NEON_EDGE", "PULSE_RADIAL", "DUALSENSE_SWEEP"] },
+        "glowIntensity": { "type": "number", "description": "Normalized glow effect intensity (0.0..1.0)." },
+        "glowColorHex": { "type": "string", "description": "Optional glow color hex override." },
+        "enableAmbientParticles": { "type": "boolean", "description": "Whether floating ambient particles are active." },
+        "createdBy": { "type": "string", "description": "Admin identifier who saved this theme." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "basePreset", "buttonStyle", "cardCornerDp", "primaryHex", "glowEnabled", "glowStyle", "glowIntensity", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SavedThemePack": {
+      "title": "SavedThemePack",
+      "description": "System theme pack with AI-generated or uploaded wallpaper, launcher icon style, and soundtrack metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "queryPrompt": { "type": "string" },
+        "bgImageBase64": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "secondaryHex": { "type": "string" },
+        "basePreset": { "type": "string" },
+        "buttonStyle": { "type": "string" },
+        "iconStyle": { "type": "string", "enum": ["DEFAULT", "GTA_6", "NEW_YEAR", "EASTER", "GAMING"] },
+        "musicMode": { "type": "string", "enum": ["NONE", "GTA6_DEFAULT", "CUSTOM_FILE"] },
+        "musicTitle": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "accentHex", "basePreset", "buttonStyle", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ActiveSession": {
+      "title": "ActiveSession",
+      "description": "Real-time VPN connection session telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "serverId": { "type": "string" },
+        "serverName": { "type": "string" },
+        "protocol": { "type": "string", "enum": ["VLESS", "SHADOWSOCKS", "TROJAN", "VMESS", "HYSTERIA2", "HYSTERIA", "TUIC", "WIREGUARD", "ANYTLS", "SHADOWTLS", "SOCKS", "HTTP_PROXY", "SSH"] },
+        "status": { "type": "string", "enum": ["CONNECTING", "CONNECTED", "DISCONNECTED"] },
+        "rxBytesPerSec": { "type": "integer" },
+        "txBytesPerSec": { "type": "integer" },
+        "sessionBytesRx": { "type": "integer" },
+        "sessionBytesTx": { "type": "integer" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "serverId", "serverName", "protocol", "status", "rxBytesPerSec", "txBytesPerSec", "sessionBytesRx", "sessionBytesTx", "startedAt", "updatedAt"]
+    },
+    "BroadcastMessage": {
+      "title": "BroadcastMessage",
+      "description": "Mass notification published by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "priority": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"] },
+        "active": { "type": "boolean" },
+        "senderEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "priority", "active", "senderEmail", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable security audit entry for admin actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "target", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator UIDs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and bandwidth usage totals."
+    },
+    "/servers/{serverId}": {
+      "schema": { "$ref": "#/entities/VpnServer" },
+      "description": "Managed proxy server configurations."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global app configuration document (global)."
+    },
+    "/custom_themes/{themeId}": {
+      "schema": { "$ref": "#/entities/CustomTheme" },
+      "description": "Saved custom Creator Themes authored by admins."
+    },
+    "/theme_packs/{packId}": {
+      "schema": { "$ref": "#/entities/SavedThemePack" },
+      "description": "Saved Theme Studio packs (AI/uploaded wallpapers, launcher icon style, and music metadata)."
+    },
+    "/active_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ActiveSession" },
+      "description": "Live connection telemetry per user session."
+    },
+    "/broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/BroadcastMessage" },
+      "description": "Admin mass notification broadcasts."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable security audit log for admin actions."
+    }
+  }
+}
